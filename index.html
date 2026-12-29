@@ -6,75 +6,119 @@
   <meta name="theme-color" content="#102d39">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Gerador de Loterias</title>
-  <link rel="stylesheet" href="./estilos.css">
-  <script type="module" src="./app.mjs"></script>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icone-192.png">
+  <link rel="apple-touch-icon" href="./icone-192.png">
+  <link rel="stylesheet" href="./estilos.css?v=1.1.0">
+  <script type="module" src="./app.mjs?v=1.1.0"></script>
 </head>
 <body>
   <header>
     <div class="largura marca">
       <span class="simbolo" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
       <h1>Gerador de Loterias</h1>
-      <span class="local"><i></i> Geração local</span>
+      <button type="button" id="instalar" hidden>Instalar</button>
+      <select id="tema" aria-label="Tema">
+        <option value="auto">Automático</option><option value="claro">Claro</option><option value="escuro">Escuro</option>
+      </select>
     </div>
   </header>
   <main class="largura">
     <form id="config">
-      <h2>Configuração</h2>
       <fieldset id="opcoes">
-        <label for="modalidade">Modalidade</label>
-        <div class="seletor"><select id="modalidade"></select></div>
+        <legend>Modalidade</legend>
+        <div id="modalidades"></div>
         <p id="regra"></p>
-        <label for="quantidade">Quantidade de jogos</label>
-        <div class="quantidade">
-          <button type="button" id="menos" aria-label="Diminuir quantidade">−</button>
-          <input id="quantidade" value="5" inputmode="numeric" autocomplete="off">
-          <button type="button" id="mais" aria-label="Aumentar quantidade">+</button>
+        <div class="linha">
+          <label for="quantidade">Jogos</label>
+          <div class="quantidade">
+            <button type="button" id="menos" aria-label="Diminuir quantidade">−</button>
+            <input id="quantidade" value="5" inputmode="numeric" autocomplete="off" aria-describedby="limite">
+            <button type="button" id="mais" aria-label="Aumentar quantidade">+</button>
+          </div>
+        </div>
+        <div id="atalhos" aria-label="Atalhos de quantidade">
+          <span id="limite">Até 1.000</span>
+          <button type="button">5</button><button type="button">10</button>
+          <button type="button">50</button><button type="button">100</button>
         </div>
         <div id="filtros">
-          <label class="chave">Filtros <input id="usar" type="checkbox" role="switch"></label>
-          <fieldset id="limites">
+          <div class="modo">
+            <label><input type="radio" name="modo" id="livre">Livre</label>
+            <label><input type="radio" name="modo" id="usar">Personalizado</label>
+          </div>
+          <fieldset id="limites" aria-label="Filtros">
             <div class="intervalo">
-              <span>Soma</span>
-              <input aria-label="Soma mínima" inputmode="numeric">
-              <span>a</span>
-              <input aria-label="Soma máxima" inputmode="numeric">
+              <span>Soma</span><input aria-label="Soma mínima" inputmode="numeric">
+              <span>a</span><input aria-label="Soma máxima" inputmode="numeric">
             </div>
             <div class="intervalo">
-              <span>Pares</span>
-              <input aria-label="Mínimo de pares" inputmode="numeric">
-              <span>a</span>
-              <input aria-label="Máximo de pares" inputmode="numeric">
+              <span>Pares</span><input aria-label="Mínimo de pares" inputmode="numeric">
+              <span>a</span><input aria-label="Máximo de pares" inputmode="numeric">
             </div>
-            <p>Os filtros não aumentam as chances de ganhar.</p>
           </fieldset>
         </div>
+        <p id="aviso" role="status"></p>
+        <details id="diagnostico">
+          <summary>Combinações disponíveis</summary>
+          <p id="contagem"></p>
+          <p>O risco se refere à geração dos jogos. Os filtros não aumentam as chances de ganhar.</p>
+        </details>
       </fieldset>
-      <button id="gerar" class="principal" type="submit">Gerar jogos</button>
-      <button id="cancelar" type="button" hidden>Cancelar geração</button>
+      <div class="linha comandos">
+        <button id="gerar" class="principal" type="submit">Gerar jogos</button>
+        <button id="restaurar" type="button">Restaurar padrões</button>
+      </div>
       <p id="erro" role="alert"></p>
     </form>
     <section aria-labelledby="titulo">
       <div class="topo">
-        <h2 id="titulo">Resultados</h2>
+        <h2 id="titulo" tabindex="-1">Resultados</h2>
         <div class="acoes">
           <button id="copiar" disabled>Copiar</button>
-          <button id="baixar" disabled>Baixar TXT</button>
+          <button id="baixar" disabled>TXT</button>
+          <button id="csv" disabled>CSV</button>
           <button id="limpar" disabled>Limpar</button>
         </div>
       </div>
-      <div id="estado" role="status"></div>
-      <progress id="progresso" aria-label="Progresso da geração" hidden></progress>
+      <div id="resumo" hidden>
+        <strong id="identidade"></strong>
+        <p id="estado" role="status"></p>
+        <p id="falha" role="alert"></p>
+      </div>
+      <p id="notificacao" role="status"></p>
+      <textarea id="manual" readonly aria-label="Resultados para copiar manualmente" hidden></textarea>
       <div id="vazio">
         <div class="bolas" aria-hidden="true"><i></i><i></i><i></i></div>
         <p>Seus jogos vão aparecer aqui.</p>
       </div>
+      <div id="ferramentas" hidden>
+        <details id="estatisticas">
+          <summary>Estatísticas do lote</summary>
+          <div id="dados"></div>
+        </details>
+        <form id="navegar" hidden>
+          <input id="indice" inputmode="numeric" placeholder="Nº do jogo" aria-label="Número do jogo">
+          <button>Ir para o jogo</button>
+        </form>
+      </div>
       <ol id="jogos" aria-label="Jogos gerados"></ol>
-      <textarea id="manual" readonly aria-label="Resultados para copiar manualmente" hidden></textarea>
     </section>
   </main>
+  <aside id="andamento" hidden>
+    <span id="progressoTexto" role="status"></span>
+    <progress id="progresso" aria-label="Progresso da geração"></progress>
+    <button id="cancelar" type="button">Cancelar</button>
+  </aside>
   <footer class="largura">
-    <strong>Como os números são gerados?</strong>
-    <p>O navegador usa a fonte criptográfica Web Crypto e o embaralhamento Fisher–Yates. No Super Sete, cada coluna é sorteada de forma independente. Os jogos ficam no seu dispositivo.</p>
+    <details>
+      <summary>Como os números são gerados?</summary>
+      <p>A fonte criptográfica do dispositivo fornece valores ao navegador pela Web Crypto API. Para escolher um número dentro de um intervalo, o programa descarta os valores excedentes antes de calcular o resto da divisão. Essa amostragem por rejeição evita favorecer alguns números.</p>
+      <p>O algoritmo Fisher–Yates embaralha a lista inteira antes de selecionar os números. No Super Sete, cada coluna recebe um dígito independente. No Dia de Sorte, o mês é sorteado uma vez após a aceitação dos números.</p>
+      <p>Os filtros limitam as combinações aceitas. Cada lote descarta jogos repetidos e tenta até 50.000 vezes por posição. Os filtros não aumentam as chances de ganhar.</p>
+      <p>O processamento ocorre no dispositivo. Apenas as preferências são salvas. Os jogos são apagados ao fechar ou recarregar a página.</p>
+    </details>
+    <p id="offline" role="status"></p>
   </footer>
 </body>
 </html>
